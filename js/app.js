@@ -11,7 +11,8 @@
     up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
     copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
-    swap: '<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>'
+    swap: '<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+    move: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>'
   };
 
   const slideStyle = document.createElement('style');
@@ -293,7 +294,7 @@
 
   function select(i) {
     if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
-    cur = Math.max(0, Math.min(P.deck.slides.length - 1, i));
+    cur = Math.max(0, Math.min(P.deck.slides.length - 1, i)); mvSel = null;
     $$('#thumbs .th').forEach((t, j) => t.classList.toggle('on', j === cur));
     const on = $$('#thumbs .th')[cur]; if (on) on.scrollIntoView({ block: 'nearest' });
     $('#slidePos').textContent = (cur + 1) + ' / ' + P.deck.slides.length;
@@ -311,11 +312,13 @@
     frame.innerHTML = '<div class="deck static" style="' + themeVars(t) + ';position:relative;width:1920px;height:1080px">' + html + '</div>';
     $$('[data-k]', frame).forEach(el => { el.contentEditable = 'true'; el.spellcheck = true; });
     fitCanvas();
+    mvHover = null; if (mvSel) requestAnimationFrame(mvRefresh);
   }
   function fitCanvas() {
     const r = stage.getBoundingClientRect();
     const k = Math.max(.1, Math.min((r.width - 56) / 1920, (r.height - 24) / 1080));
     frame.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
+    frame.style.setProperty('--z', 1 / k);
   }
   new ResizeObserver(fitCanvas).observe(stage);
   let canvasRAF;
@@ -398,6 +401,147 @@
     const f = e.dataTransfer.files[0]; if (t && f) setImage(t.dataset.img, f);
   });
 
+  /* ---------- Sürükle-bırak konumlandırma ----------
+     Fare bir öğenin üzerine gelince kesik çerçeve ve köşede tutamak çıkar. Tutamak sürüklenince öğe kayar;
+     diğer öğelerin kenar ve ortalarına, slaydın kenar ve ortasına yaklaşınca yapışır ve hizalama çizgisi gösterilir.
+     Alt basılıyken yapışma kapanır, Shift yatay/dikey eksene kilitler. Çift tıklama öğeyi eski yerine döndürür. */
+  const MV = S.move;
+  let mvHover = null, mvSel = null, mvDrag = null, mvNudgeT = 0;
+  const mvSec = () => $('.deck > .slide', frame);
+  const mvK = () => frame.getBoundingClientRect().width / 1920 || 1;
+  function mvLayer() {
+    let l = $('.mv-layer', frame);
+    if (!l) {
+      l = h('<div class="mv-layer"><div class="mv-box"></div><div class="mv-guides"></div><div class="mv-tip"></div><button class="mv-handle" title="Sürükleyerek taşıyın · Çift tıklayınca eski yerine döner">' + SVG.move + '</button></div>');
+      $('.deck', frame).appendChild(l);
+      const hd = $('.mv-handle', l);
+      hd.addEventListener('mousedown', mvStart);
+      hd.addEventListener('dblclick', e => { e.preventDefault(); if (mvHover) mvReset(mvHover); });
+    }
+    return l;
+  }
+  function mvRel(el) {
+    const D = $('.deck', frame).getBoundingClientRect(), r = el.getBoundingClientRect(), k = mvK();
+    return { x: (r.left - D.left) / k, y: (r.top - D.top) / k, w: r.width / k, h: r.height / k };
+  }
+  function mvShow(el, sel) {
+    const l = mvLayer(), b = $('.mv-box', l), hd = $('.mv-handle', l);
+    if (!el) { b.hidden = hd.hidden = true; return; }
+    const r = mvRel(el), z = 1 / mvK(), pad = 6 * z, hs = 30 * z;
+    Object.assign(b.style, { left: r.x - pad + 'px', top: r.y - pad + 'px', width: r.w + pad * 2 + 'px', height: r.h + pad * 2 + 'px' });
+    b.classList.toggle('sel', !!sel); b.hidden = false;
+    Object.assign(hd.style, { left: Math.max(0, r.x - pad - hs / 2) + 'px', top: Math.max(0, r.y - pad - hs / 2) + 'px' });
+    hd.hidden = false;
+  }
+  const mvSelEl = () => { const sec = mvSec(); return mvSel && sec ? MV.find(sec, mvSel) : null; };
+  function mvRefresh() { const el = mvSelEl(); if (!el) mvSel = null; mvHover = el; mvShow(el, true); }
+  frame.addEventListener('mousemove', e => {
+    if (mvDrag || !P) return;
+    if (e.target.closest('.mv-layer')) return;
+    const sec = mvSec(); if (!sec) return;
+    const el = MV.pick(e.target, sec);
+    if (el === mvHover) return;
+    if (!el) { const s = mvSelEl(); mvHover = s; mvShow(s, true); return; }
+    mvHover = el; mvShow(el, mvSel && MV.idOf(el, sec) === mvSel);
+  });
+  frame.addEventListener('mouseleave', e => { if (!mvDrag && !(e.relatedTarget && frame.contains(e.relatedTarget))) mvRefresh(); });
+  frame.addEventListener('mousedown', e => { if (!e.target.closest('.mv-handle') && mvSel) { mvSel = null; mvShow(null); mvHover = null; } });
+
+  function mvTargets(sec, el) {
+    const xs = [], ys = [], add = (r, slide) => {
+      xs.push({ v: r.x, r, slide }, { v: r.x + r.w / 2, r, slide }, { v: r.x + r.w, r, slide });
+      ys.push({ v: r.y, r, slide }, { v: r.y + r.h / 2, r, slide }, { v: r.y + r.h, r, slide });
+    };
+    add({ x: 0, y: 0, w: 1920, h: 1080 }, true);
+    MV.units(sec).forEach(u => {
+      if (u === el || u.contains(el) || el.contains(u)) return;
+      const r = mvRel(u); if (r.w < 2 || r.h < 2) return;
+      add(r, false);
+    });
+    return { xs, ys };
+  }
+  function mvStart(e) {
+    if (e.button !== 0 || !mvHover) return;
+    e.preventDefault(); e.stopPropagation();
+    if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+    const sec = mvSec(), el = mvHover, id = MV.idOf(el, sec), o = ((slide().pos || {})[id] || [0, 0]).map(Number);
+    mvSel = id;
+    mvDrag = { el, id, o, mx: e.clientX, my: e.clientY, r0: mvRel(el), t: mvTargets(sec, el), moved: false, d: o.slice() };
+    frame.classList.add('mv-dragging'); mvShow(el, true);
+    addEventListener('mousemove', mvMove); addEventListener('mouseup', mvEnd);
+  }
+  function mvSnap(vals, targets, th) {
+    let best = null;
+    vals.forEach(v => targets.forEach(t => { const d = t.v - v; if (Math.abs(d) <= th && (!best || Math.abs(d) < Math.abs(best))) best = d; }));
+    return best || 0;
+  }
+  function mvGuides(r, t) {
+    const g = $('.mv-guides', mvLayer()); g.innerHTML = '';
+    const z = 1 / mvK(), line = (x, y, w, h) => { const i = document.createElement('i'); Object.assign(i.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); g.appendChild(i); };
+    const ex = [r.x, r.x + r.w / 2, r.x + r.w], ey = [r.y, r.y + r.h / 2, r.y + r.h];
+    ex.forEach(x => {
+      const hit = t.xs.filter(q => Math.abs(q.v - x) < .5); if (!hit.length) return;
+      let a = r.y, b = r.y + r.h;
+      hit.forEach(q => { if (q.slide) { a = 0; b = 1080; } else { a = Math.min(a, q.r.y); b = Math.max(b, q.r.y + q.r.h); } });
+      line(x - z, a, 2 * z, b - a);
+    });
+    ey.forEach(y => {
+      const hit = t.ys.filter(q => Math.abs(q.v - y) < .5); if (!hit.length) return;
+      let a = r.x, b = r.x + r.w;
+      hit.forEach(q => { if (q.slide) { a = 0; b = 1920; } else { a = Math.min(a, q.r.x); b = Math.max(b, q.r.x + q.r.w); } });
+      line(a, y - z, b - a, 2 * z);
+    });
+  }
+  function mvMove(e) {
+    const m = mvDrag; if (!m) return;
+    const k = mvK();
+    let dx = (e.clientX - m.mx) / k, dy = (e.clientY - m.my) / k;
+    if (!m.moved && Math.abs(dx) + Math.abs(dy) < 3 / k) return;
+    m.moved = true;
+    if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    const r = { ...m.r0, x: m.r0.x + dx, y: m.r0.y + dy };
+    if (!e.altKey) {
+      const th = 7 / k;
+      const sx = e.shiftKey && dx === 0 ? 0 : mvSnap([r.x, r.x + r.w / 2, r.x + r.w], m.t.xs, th);
+      const sy = e.shiftKey && dy === 0 ? 0 : mvSnap([r.y, r.y + r.h / 2, r.y + r.h], m.t.ys, th);
+      dx += sx; dy += sy; r.x += sx; r.y += sy;
+    }
+    m.d = [Math.round(m.o[0] + dx), Math.round(m.o[1] + dy)];
+    m.el.style.translate = m.d[0] + 'px ' + m.d[1] + 'px';
+    if (e.altKey) $('.mv-guides', mvLayer()).innerHTML = ''; else mvGuides(r, m.t);
+    mvShow(m.el, true);
+    const tip = $('.mv-tip', mvLayer()), z = 1 / k;
+    tip.textContent = 'x ' + Math.round(r.x) + '  y ' + Math.round(r.y);
+    Object.assign(tip.style, { left: r.x + 'px', top: r.y + r.h + 12 * z + 'px', display: 'block' });
+  }
+  function mvSave(id, d) {
+    const s = slide(); s.pos = s.pos || {};
+    if (!d[0] && !d[1]) delete s.pos[id]; else s.pos[id] = d;
+    if (!MV.has(s.pos)) delete s.pos;
+  }
+  function mvEnd() {
+    removeEventListener('mousemove', mvMove); removeEventListener('mouseup', mvEnd);
+    const m = mvDrag; mvDrag = null; frame.classList.remove('mv-dragging');
+    const l = mvLayer(); $('.mv-guides', l).innerHTML = ''; $('.mv-tip', l).style.display = 'none';
+    if (!m) return;
+    if (m.moved) { mvSave(m.id, m.d); commit(); updateThumb(cur, 0); renderSlidePanel(); }
+    mvShow(m.el, true);
+  }
+  function mvReset(el) {
+    const sec = mvSec(), id = MV.idOf(el, sec), s = slide();
+    if (!s.pos || !s.pos[id]) return;
+    mvSave(id, [0, 0]); el.style.translate = ''; commit(); updateThumb(cur, 0); renderSlidePanel(); mvShow(el, mvSel === id);
+  }
+  function mvNudge(key, big) {
+    const el = mvSelEl(); if (!el) { mvSel = null; return false; }
+    const st = big ? 10 : 1, o = ((slide().pos || {})[mvSel] || [0, 0]).map(Number);
+    const d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[key];
+    const n = [o[0] + d[0], o[1] + d[1]];
+    mvSave(mvSel, n); el.style.translate = n[0] + 'px ' + n[1] + 'px'; mvShow(el, true);
+    clearTimeout(mvNudgeT); mvNudgeT = setTimeout(() => { commit(); updateThumb(cur, 0); renderSlidePanel(); }, 400);
+    return true;
+  }
+
   let imgPath = null;
   function pickImage(path) { imgPath = path; $('#imgFile').value = ''; $('#imgFile').click(); }
   $('#imgFile').onchange = e => { const f = e.target.files[0]; if (f && imgPath) setImage(imgPath, f); };
@@ -444,6 +588,11 @@
     const chip = h('<button class="lay-chip" title="Yerleşimi değiştir"><span><small>Yerleşim</small><b>' + esc(L.name) + '</b></span>' + SVG.swap + '</button>');
     chip.onclick = () => openLayoutModal('change');
     p.appendChild(chip);
+    const nMoved = S.move.has(s.pos) ? Object.keys(s.pos).length : 0;
+    const mv = h('<div class="mv-note">' + SVG.move + '<span>' + (nMoved ? '<b>' + nMoved + ' öğe taşındı.</b> ' : '') + 'Öğeyi taşımak için üzerine gelin, köşedeki tutamağı sürükleyin. Ok tuşlarıyla ince ayar yapılır.</span>' +
+      (nMoved ? '<button class="btn sm ghost">Konumları sıfırla</button>' : '') + '</div>');
+    const rb = $('button', mv); if (rb) rb.onclick = () => { delete slide().pos; mvSel = null; commit(); renderCanvas(); updateThumb(cur, 0); renderSlidePanel(); toast('Öğeler yerlerine döndü.'); };
+    p.appendChild(mv);
     buildFields(p, L.fields, '', s.data);
     p.scrollTop = keepScroll;
   }
@@ -479,9 +628,14 @@
         const cur0 = val == null || val === '' ? f.options[0][0] : String(val);
         f.options.forEach(([v, lab]) => {
           const b = h('<button title="' + esc(lab) + '"><div class="pv"></div><span>' + esc(lab) + '</span></button>'); b.classList.toggle('on', cur0 === v);
-          b.onclick = () => { setPath(slide().data, path, v); $$('button', g).forEach(x => x.classList.toggle('on', x === b)); commit(); renderCanvas(); updateThumb(cur, 0); };
+          b.onclick = () => {
+            setPath(slide().data, path, v); $$('button', g).forEach(x => x.classList.toggle('on', x === b));
+            const s1 = slide(), moved = path === 'v' && S.move.has(s1.pos); if (path === 'v') delete s1.pos;
+            commit(); renderCanvas(); updateThumb(cur, 0);
+            if (moved) { renderSlidePanel(); toast('Tasarım değişti; taşınan öğeler yerlerine döndü · Ctrl+Z ile geri alın'); }
+          };
           g.appendChild(b);
-          const s0 = slide(), preview = { ...s0, data: Object.assign(clone(s0.data), { [f.k]: v }) };
+          const s0 = slide(), preview = { ...s0, pos: path === 'v' ? null : s0.pos, data: Object.assign(clone(s0.data), { [f.k]: v }) };
           requestAnimationFrame(() => mini($('.pv', b), P.deck, preview, cur));
         });
         root.appendChild(el);
@@ -603,7 +757,7 @@
     // Kart listelerinde eksik alanları tamamla
     const LF = S.LAYOUTS[key].fields.filter(f => f.type === 'list');
     LF.forEach(f => { nd[f.k] = (nd[f.k] || []).map(it => Object.assign(clone(f.add), it)); if (f.max) nd[f.k] = nd[f.k].slice(0, f.max); });
-    s.layout = key; s.data = nd; openItems.clear(); commit(); renderAll();
+    s.layout = key; s.data = nd; delete s.pos; openItems.clear(); commit(); renderAll();
   }
   $('#bAddSlide').onclick = () => openLayoutModal('add');
 
@@ -683,6 +837,8 @@
     if (mod && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
     else if (mod && (e.key === 'y' || e.key === 'Y' || (e.shiftKey && (e.key === 'z' || e.key === 'Z')))) { e.preventDefault(); redo(); }
     else if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); duplicateSlide(cur); }
+    else if (mvSel && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && !mod && mvNudge(e.key, e.shiftKey)) e.preventDefault();
+    else if (mvSel && e.key === 'Escape') { mvSel = null; mvHover = null; mvShow(null); }
     else if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); select(cur + 1); }
     else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); select(cur - 1); }
     else if (e.key === 'Delete' && document.activeElement.closest && document.activeElement.closest('#thumbs')) deleteSlide(cur);

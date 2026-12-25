@@ -12,6 +12,7 @@ Kurulum gerekmez: `index.html` dosyasını Chrome veya Edge ile açın.
    - Şablonu üst çubuktan istediğiniz an değiştirin.
    - **Tasarım**: sağ paneldeki tasarım seçiciyle her slaydın düzenini ayrı ayrı değiştirin. Örneğin kapakta görseli sağda, solda, tam ekran ya da hiç görsel olmadan kullanabilirsiniz.
    - **Kart stili**: kart içeren slaytlarda 6 stil vardır: Sade, Şerit, Koyu, Çerçeve, İkonlu, Çizgi. Sütun sayısını 2, 3 veya 4 seçebilirsiniz.
+   - **Sürükle-bırak**: bir öğenin üzerine gelin, köşesindeki yuvarlak tutamağı sürükleyin. Öğe, diğer öğelerin kenar ve ortalarına, slaydın kenar ve ortasına yaklaşınca yapışır ve pembe hizalama çizgileri görünür. `Alt` basılıyken yapışma kapanır, `Shift` tek eksende taşır, ok tuşları 1 px (`Shift` ile 10 px) kaydırır, tutamağa çift tıklama öğeyi eski yerine döndürür. Sağ paneldeki “Konumları sıfırla” tüm slaydı eski hâline getirir. Yerleşim ya da tasarım değişince konumlar sıfırlanır. Taşınan konumlar sunumda, PDF'te ve PowerPoint'te de geçerlidir.
    - **Koyu zemin**: premium slaytları tek tek lacivert zemine çevirebilirsiniz. Alt bilgideki web adresi de sağ panelden değiştirilir.
 3. **Sun**: tam ekran sunum açılır (`←/→`, `F` tam ekran, `G` ızgara).
 4. **Dışa aktar**
@@ -39,6 +40,7 @@ Projeler tarayıcıda (IndexedDB) otomatik kaydedilir. Tarayıcı verisi silinir
 | `js/layouts.js` | Slayt yerleşimleri ve alan tanımları |
 | `js/layouts-premium.js` | Premium Kurumsal yerleşimleri: kapak, giriş, görsel, ürün, grafik, kartlar, bölüm, iletişim. Tasarım seçenekleri ve kart stilleri de burada. |
 | `js/premium-assets.js` | Premium sunumun görselleri |
+| `js/move.js` | Sürükle-bırak konumlandırma (slaydın `pos` alanı) |
 | `js/slides-css.js` | Slayt stilleri |
 | `js/samples.js` | AnkaDX sunumu ve boş başlangıç içeriği |
 | `js/ankadx-assets.js` | AnkaDX sunumunun görselleri ve logosu |

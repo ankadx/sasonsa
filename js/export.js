@@ -152,6 +152,13 @@
     if (!(a > 0)) return null;
     return { c: p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), t: Math.round((1 - a) * 100) };
   };
+  // Yarı saydam metin rengi: arkasındaki ilk dolu zeminle karıştırılmış düz renk (her görüntüleyicide aynı görünür)
+  const blend = (hc, el) => {
+    let bg = 'FFFFFF';
+    for (let e = el; e; e = e.parentElement) { const b = hex(getComputedStyle(e).backgroundColor); if (b && b.t === 0) { bg = b.c; break; } }
+    const a = 1 - hc.t / 100, ch = (h, i) => parseInt(h.slice(i, i + 2), 16);
+    return [0, 2, 4].map(i => Math.round(ch(hc.c, i) * a + ch(bg, i) * (1 - a)).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
   const firstFont = f => String(f || '').split(',')[0].replace(/["']/g, '').trim() || 'Arial';
   function measurePremium(html, vars) {
     const first = window.SASONSA_SLIDES_CSS.slice(0, 80);
@@ -174,7 +181,8 @@
         while ((nd = tw.nextNode())) {
           if (nd.nodeType === 1) { if (nd.tagName === 'BR') { lines.push([]); lastTop = null; space = false; } continue; }
           const pcs = getComputedStyle(nd.parentElement);
-          const st = { color: (hex(pcs.color) || {}).c, bold: +pcs.fontWeight >= 600, size: parseFloat(pcs.fontSize) || fs, up: pcs.textTransform === 'uppercase' };
+          const hc = hex(pcs.color); if (!hc) continue; // saydam metin (ör. yalnız dış çizgili rakam)
+          const st = { color: hc.t > 0 ? blend(hc, nd.parentElement) : hc.c, bold: +pcs.fontWeight >= 600, size: parseFloat(pcs.fontSize) || fs, up: pcs.textTransform === 'uppercase' };
           const re = /\S+/g; let m, prevEnd = 0;
           while ((m = re.exec(nd.data))) {
             if (m.index > prevEnd) space = true;
@@ -352,7 +360,7 @@
       };
 
       const L = s.layout;
-      if (S.LAYOUTS[L] && S.LAYOUTS[L].family === 'premium') {
+      if (S.LAYOUTS[L] && (S.LAYOUTS[L].family === 'premium' || S.move.has(s.pos))) {
         if (si === 0 && document.fonts && document.fonts.ready) await document.fonts.ready;
         const m = measurePremium(S.LAYOUTS[L].render(d, S.ctx(deck, s, si)), Object.entries(t.vars).map(([k, v]) => k + ':' + v).join(';'));
         sl.background = { color: m.bg };
