@@ -207,7 +207,7 @@
     const p = given || await DB.get(id);
     if (!p) return showHome();
     P = p; pruneAssets(P.deck);
-    cur = Math.min(cur, P.deck.slides.length - 1); if (!given) cur = 0;
+    cur = 0;
     hist = [snap()]; hix = 0; openItems = new Set();
     history.replaceState(null, '', '#/p/' + p.id);
     $('#home').hidden = true; $('#editor').hidden = false;
@@ -614,12 +614,25 @@
     s.onerror = () => { pptxLoading = null; rej(new Error('PowerPoint kütüphanesi yüklenemedi.')); }; document.head.appendChild(s);
   }));
 
+  // Masaüstü sürümünde (Electron) dosyalar yerel kaydetme penceresiyle yazılır
+  const desk = window.sasonsaDesktop || null;
+  async function saveOut(name, blob, okMsg) {
+    if (!desk) { download(name, blob); toast(okMsg + ' indirildi.'); return; }
+    const r = await desk.saveFile(name, new Uint8Array(await blob.arrayBuffer()));
+    if (r && r.path) toast(okMsg + ' kaydedildi.', { ms: 3500 }); else toast('Kaydetme iptal edildi.');
+  }
+
   async function exportAs(kind) {
     if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
     const d = resolvedDeck(P.deck);
     try {
-      if (kind === 'html') { download(fileName(d.title, '.html'), new Blob([S.presentationHTML(d)], { type: 'text/html' })); toast('HTML sunum indirildi.'); }
-      else if (kind === 'json') { download(fileName(d.title, '.sasonsa.json'), new Blob([JSON.stringify({ app: 'sasonsa', version: 1, deck: P.deck })], { type: 'application/json' })); toast('Proje dosyası indirildi.'); }
+      if (kind === 'html') await saveOut(fileName(d.title, '.html'), new Blob([S.presentationHTML(d)], { type: 'text/html' }), 'HTML sunum');
+      else if (kind === 'json') await saveOut(fileName(d.title, '.sasonsa.json'), new Blob([JSON.stringify({ app: 'sasonsa', version: 1, deck: P.deck })], { type: 'application/json' }), 'Proje dosyası');
+      else if (kind === 'pdf' && desk) {
+        toast('PDF hazırlanıyor…', { spin: true, stay: true });
+        const r = await desk.savePDF(S.printHTML(d, { auto: false }), fileName(d.title, '.pdf'));
+        if (r && r.path) toast('PDF kaydedildi.', { ms: 3500 }); else if (r && r.error) throw new Error(r.error); else toast('Kaydetme iptal edildi.');
+      }
       else if (kind === 'pdf') {
         const url = URL.createObjectURL(new Blob([S.printHTML(d)], { type: 'text/html' }));
         const w = window.open(url, '_blank');
@@ -629,8 +642,9 @@
       else if (kind === 'pptx') {
         toast('PowerPoint hazırlanıyor…', { spin: true, stay: true });
         await loadPptx();
-        await S.exportPPTX(d, (i, n) => toast('PowerPoint hazırlanıyor… ' + i + ' / ' + n, { spin: true, stay: true }));
-        toast('PowerPoint dosyası indirildi.');
+        const prog = (i, n) => toast('PowerPoint hazırlanıyor… ' + i + ' / ' + n, { spin: true, stay: true });
+        if (desk) await saveOut(fileName(d.title, '.pptx'), await S.exportPPTX(d, prog, { blob: true }), 'PowerPoint dosyası');
+        else { await S.exportPPTX(d, prog); toast('PowerPoint dosyası indirildi.'); }
       }
     } catch (err) { console.error(err); toast('Dışa aktarılamadı: ' + (err.message || err), { ms: 5000 }); }
   }

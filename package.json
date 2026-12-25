@@ -1,0 +1,57 @@
+{
+  "name": "sasonsa",
+  "productName": "Sasonsa",
+  "version": "1.0.0",
+  "description": "Şablon tabanlı sunum stüdyosu: düzenle, sun, PDF / PowerPoint / HTML olarak dışa aktar.",
+  "author": "AnkaDX",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "build": {
+    "appId": "com.ankadx.sasonsa",
+    "productName": "Sasonsa",
+    "copyright": "© AnkaDX",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "css/**",
+      "js/**",
+      "fonts/**",
+      "electron/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sasonsa",
+      "installerLanguages": [
+        "tr_TR"
+      ],
+      "language": "1055",
+      "artifactName": "Sasonsa-Kurulum-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Sasonsa-Tasinabilir-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

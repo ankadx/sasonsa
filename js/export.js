@@ -78,7 +78,7 @@
     '<div class="ui" id="hint">← → GEÇİŞ · F TAM EKRAN · G IZGARA</div>\n<nav id="grid" aria-label="Slaytlar"></nav>\n<script>\n' + PLAYER_JS + '\n<\/script>\n</body>\n</html>\n';
 
   // PDF: ekranda her slayt alt alta, yazdırmada her biri bir sayfa. Yazdırma penceresi kendiliğinden açılır.
-  S.printHTML = deck => head(deck, `@page{size:1920px 1080px;margin:0}html,body{margin:0;background:#2a2f36}
+  S.printHTML = (deck, o = {}) => head(deck, `@page{size:1920px 1080px;margin:0}html,body{margin:0;background:#2a2f36}
 .deck .slide{position:relative!important;margin:0 auto 24px;page-break-after:always;break-after:page}
 .deck .scan{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #note{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9;background:#111;color:#fff;font:500 15px/1.4 system-ui;padding:12px 18px;border-radius:10px;box-shadow:0 6px 30px rgba(0,0,0,.4)}
@@ -87,7 +87,7 @@
     '<body>\n<div id="note">Hedef olarak <b>“PDF olarak kaydet”</b> seçin, kenar boşluğu: Yok, arka plan grafikleri: Açık. <button onclick="print()">Yazdır / PDF</button></div>\n<main class="deck static">\n' + S.renderSlides(deck) + '\n</main>\n<script>\n' +
     `(async () => { try { await document.fonts.ready; } catch (e) {}
   await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
-  setTimeout(() => print(), 400); })();` + '\n<\/script>\n</body>\n</html>\n';
+  ` + (o.auto === false ? 'document.documentElement.dataset.ready = 1;' : 'setTimeout(() => print(), 400);') + ` })();` + '\n<\/script>\n</body>\n</html>\n';
 
   /* ================= PPTX ================= */
   const PX = 144;                          // 1920 px = 13.333 in
@@ -143,7 +143,7 @@
     return p;
   }
 
-  S.exportPPTX = async (deck, onProgress) => {
+  S.exportPPTX = async (deck, onProgress, o = {}) => {
     if (!window.PptxGenJS) throw new Error('PptxGenJS yüklenemedi.');
     const t = window.SASONSA_THEME(deck.theme), C = t.ppt, wf = WIDTH_FACTOR[t.id] || .5;
     const gradCache = new Map();
@@ -416,6 +416,7 @@
       footer();
     }
     const name = (deck.title || 'sunum').replace(/[\\/:*?"<>|]+/g, '').trim() || 'sunum';
+    if (o.blob) return pptx.write({ outputType: 'blob' });
     await pptx.writeFile({ fileName: name + '.pptx' });
   };
 })();

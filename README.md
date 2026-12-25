@@ -41,3 +41,24 @@ Projeler tarayıcıda (IndexedDB) otomatik kaydedilir. Tarayıcı verisi silinir
 | `js/app.js` | Uygulama |
 
 Yazı tipleri Google Fonts'tan yüklenir. Çevrimdışıyken sistem yazı tipleri kullanılır.
+
+## Masaüstü uygulaması (Windows .exe)
+
+Sasonsa, Electron ile masaüstü uygulaması olarak da çalışır. Fontlar uygulamanın içinde gelir, internet gerekmez. PDF, PowerPoint, HTML ve proje dosyaları Windows'un "Farklı kaydet" penceresiyle kaydedilir.
+
+```bash
+npm install        # ilk seferde
+npm start          # geliştirme modunda masaüstü uygulamasını aç
+npm run dist       # Windows kurulum + taşınabilir exe üret
+```
+
+Çıktılar `dist/` klasörüne yazılır:
+
+- `Sasonsa-Kurulum-<sürüm>.exe`: kurulum sihirbazı (masaüstü ve Başlat menüsü kısayolu oluşturur)
+- `Sasonsa-Tasinabilir-<sürüm>.exe`: kurulum gerektirmeyen tek dosya
+- `win-unpacked/Sasonsa.exe`: paketlenmemiş klasör sürümü
+
+Exe dijital olarak imzalı olmadığı için Windows SmartScreen ilk açılışta uyarı verebilir: **Daha fazla bilgi → Yine de çalıştır**.
+Masaüstü uygulaması projeleri kendi deposunda tutar; tarayıcıda oluşturulan projeleri taşımak için **JSON dışa aktar / içe aktar** kullanın.
+
+Kısayollar: **F11** tam ekran, **Ctrl+Shift+I** geliştirici araçları.
