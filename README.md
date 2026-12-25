@@ -62,3 +62,23 @@ Exe dijital olarak imzalı olmadığı için Windows SmartScreen ilk açılışt
 Masaüstü uygulaması projeleri kendi deposunda tutar; tarayıcıda oluşturulan projeleri taşımak için **JSON dışa aktar / içe aktar** kullanın.
 
 Kısayollar: **F11** tam ekran, **Ctrl+Shift+I** geliştirici araçları.
+
+## Yeni sürüm yayınlama (otomatik güncelleme)
+
+Kurulu uygulamalar açılışta ve 4 saatte bir herkese açık **[ankadx/sasonsa-surumler](https://github.com/ankadx/sasonsa-surumler/releases)** deposunu kontrol eder. Yeni sürüm varsa arka planda indirir, sonra "Şimdi yeniden başlat / Sonra" diye sorar. "Sonra" denirse güncelleme uygulama kapanırken kurulur. Projeler korunur.
+
+1. `package.json` içindeki `"version"` alanını artırın (ör. `1.0.1` → `1.0.2`).
+2. Çalıştırın:
+
+   ```bash
+   SASONSA_NOTES="Bu sürümdeki yenilikler" npm run release
+   ```
+
+   Bu komut exe'leri üretir ve `sasonsa-surumler` deposuna yeni sürüm olarak yükler. Gerekli: `gh auth login` ile giriş yapılmış, ankadx organizasyonunda yazma yetkisi olan GitHub CLI.
+
+Notlar:
+
+- Otomatik güncelleme yalnızca **kurulum** sürümünde çalışır; taşınabilir sürüm ve `npm start` kendini güncellemez.
+- Yeni kullanıcılara verilecek bağlantı: https://github.com/ankadx/sasonsa-surumler/releases/latest
+- Güncelleme sorunlarında kullanıcının günlük dosyası: `%APPDATA%\Sasonsa\guncelleme.log`
+- Yarım kalan bir yayını silmek için: `gh release delete vX.Y.Z -R ankadx/sasonsa-surumler --cleanup-tag -y`

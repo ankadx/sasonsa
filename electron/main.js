@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session } = require('electron');
 const path = require('path'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
+const updater = require('./updater');
 
 const ROOT = path.join(__dirname, '..');
 const ICON = path.join(ROOT, 'build', 'icon.png');
@@ -48,6 +49,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: true }
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  // Pencere başlığında sürüm görünsün (destek için: "hangi sürüm kurulu?")
+  win.on('page-title-updated', (e, t) => { e.preventDefault(); win.setTitle(t + ' · v' + app.getVersion()); });
   win.loadFile(path.join(ROOT, 'index.html'));
   guard(win.webContents); contextMenu(win.webContents);
 
@@ -136,5 +139,6 @@ app.whenReady().then(() => {
     lastDir = path.dirname(file); item.setSavePath(file);
   });
   createWindow();
+  updater.setup(() => win);
 });
 app.on('window-all-closed', () => app.quit());
