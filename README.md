@@ -1,0 +1,43 @@
+# Sasonsa · Sunum stüdyosu
+
+Kurulum gerekmez: `index.html` dosyasını Chrome veya Edge ile açın.
+
+## Akış
+1. **Ana sayfa**: bir şablon seçin (Anka Lacivert, Kâğıt, Orman, Grafit) ya da hazır **AnkaDX Drone · Kurumsal Tanıtım ve Çözümler** sunumunu açın.
+2. **Düzenleyici**
+   - Slayttaki metne tıklayıp doğrudan yazın. Vurgu için metni seçip `Ctrl+E`, alt satır için `Shift+Enter`.
+   - Görsele tıklayın ya da dosyayı üstüne sürükleyin. İkona tıklayınca ikon seçici açılır.
+   - Sağ panelde slaydın tüm alanları bulunur: kart ekleme, silme, sıralama, sütun sayısı, yerleşim değiştirme.
+   - Soldan slayt ekleyin, çoğaltın, silin, sürükleyerek sıralayın.
+   - Şablonu üst çubuktan istediğiniz an değiştirin.
+3. **Sun**: tam ekran sunum açılır (`←/→`, `F` tam ekran, `G` ızgara).
+4. **Dışa aktar**
+   - **PDF**: yazdırma penceresinde “PDF olarak kaydet”i seçin. Kenar boşluğu: Yok, arka plan grafikleri: Açık.
+   - **PowerPoint (.pptx)**: düzenlenebilir metin ve şekillerle, 16:9.
+   - **HTML**: tek dosyalık, çevrimdışı oynatılabilir sunum.
+   - **Proje dosyası (.sasonsa.json)**: başka bir bilgisayarda “Proje dosyası aç” ile açılır.
+
+Projeler tarayıcıda (IndexedDB) otomatik kaydedilir. Tarayıcı verisi silinirse projeler de gider, bu yüzden önemli işleri proje dosyası olarak da dışa aktarın.
+
+## Kısayollar
+| Kısayol | İşlev |
+| --- | --- |
+| `Ctrl+Z` | Geri al |
+| `Ctrl+Y` | Yinele |
+| `Ctrl+D` | Slaytı çoğalt |
+| `Ctrl+S` | Kaydet |
+| `↑` / `↓` | Slaytlar arasında gezin |
+| `F5` | Sun |
+
+## Dosyalar
+| Dosya | İçerik |
+| --- | --- |
+| `js/themes.js` | Şablonlar (renk, yazı tipi, PPTX renkleri). Yeni şablon eklemek için listeye bir nesne ekleyin. |
+| `js/layouts.js` | Slayt yerleşimleri ve alan tanımları |
+| `js/slides-css.js` | Slayt stilleri |
+| `js/samples.js` | AnkaDX sunumu ve boş başlangıç içeriği |
+| `js/ankadx-assets.js` | AnkaDX sunumunun görselleri ve logosu |
+| `js/export.js` | Sunum, PDF ve PPTX çıktıları (`js/vendor/pptxgen.bundle.js`, PptxGenJS 3.12) |
+| `js/app.js` | Uygulama |
+
+Yazı tipleri Google Fonts'tan yüklenir. Çevrimdışıyken sistem yazı tipleri kullanılır.
