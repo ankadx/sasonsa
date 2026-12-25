@@ -64,7 +64,74 @@
         ]
       };
     },
+    // "ANKADX Drone Kurumsal Premium" sunumu: Premium şablonla, dolu içerik
+    ankadxPremium() {
+      const I = window.SASONSA_PREMIUM_IMG || {};
+      const c = (h, p, x = {}) => ({ icon: 'star', stat: '', sub: '', h, p, ...x });
+      return {
+        title: 'ANKADX Drone · Kurumsal Premium', theme: 'premium', footer: 'ANKADX / DRONE', site: 'ankadxdrone.com',
+        slides: [
+          slide('pcover', { kicker: 'Kurumsal tanıtım', title: 'İşinize\nuygun dron.', sub: 'Tarım, kamu ve endüstri için çok markalı ticari dron çözümleri.', tag: 'Doğru cihaz. Doğru ekipman.\nDoğru saha desteği.', image: I.cover || '' }),
+          slide('pintro', { kicker: 'Biz kimiz', title: 'Tek bir marka değil, doğru çözüm.', lead: 'AnkaDX Grubu bünyesinde ticari dron yatırımlarını, görev ve bütçeye uygun tedarik seçenekleriyle değerlendiriyoruz.',
+            stat: '~20', statCap: 'Yıllık grup deneyimi',
+            items: [c('Marka bağımsız seçim', 'İhtiyaca göre farklı marka ve modelleri karşılaştırıyoruz.', { icon: 'target' }), c('Görev ekonomisi', 'Kapasite, enerji, bakım ve ekipman maliyetini birlikte ele alıyoruz.', { icon: 'chart' }),
+              c('Yazılı hizmet kapsamı', 'Teslimat, eğitim, servis ve garanti şartlarını teklifte netleştiriyoruz.', { icon: 'doc' })] }),
+          slide('pmedia', { v: 'grid', kicker: 'Sektörel çözümler', title: 'Tarım ve kamu', image: I.sector || '',
+            items: [c('Zirai uygulama', 'İlaçlama ve granül uygulama; çiftçiler, operatörler ve kooperatifler.', { icon: 'leaf' }), c('Bitki ve tarla izleme', 'Parsel görüntüleme ve uygun sensörlerle saha kontrolü.', { icon: 'scan' }),
+              c('Belediye ve altyapı', 'Haritalama, CBS, altyapı ve çevre görüntüleme.', { icon: 'city' }), c('Afet ve itfaiye', 'Termal gözlem, olay yeri görüntüleme ve aydınlatma.', { icon: 'flame' })] }),
+          slide('pmedia', { v: 'stack', kicker: 'Sektörel çözümler', title: 'Enerji ve endüstri', image: I.energy || '',
+            gallery: [{ image: I.energy_a || '', cap: '' }, { image: I.energy_b || '', cap: '' }],
+            items: [c('Enerji ve yenilenebilir', 'Hat, GES ve RES denetimi; görsel ve termal inceleme.', { icon: 'bolt' }), c('İnşaat, harita ve maden', 'Şantiye takibi, ortofoto, topoğrafik ölçüm ve stok hacmi.', { icon: 'crane' }),
+              c('Özel saha görevleri', 'Tesis kontrolü, çevre izleme, taşıma ve uygun ekipmanla temizlik.', { icon: 'box' })] }),
+          slide('pproduct', { v: 'single', kicker: 'Mostaş / zirai portföy', title: 'MT-30', image: I.mt30 || '', tagline: 'Parçalı araziler ve zirai uygulama ekipleri için.',
+            specs: [{ b: '30 L', s: 'Sıvı tankı' }, { b: '6–9 m', s: 'Uygulama genişliği' }, { b: '14S 30 Ah', s: 'Batarya' }], note: 'Görsel: mevcut ANKADX sunumu. Teknik değerler teklif öncesi teyit edilir.' }),
+          slide('pproduct', { v: 'double', kicker: 'Mostaş / zirai portföy', title: 'MT-50', image: I.mt50 || '', gallery: [{ image: I.mt50_b || '', cap: '' }], tagline: '',
+            specs: [{ b: '50 L', s: 'Sıvı tankı' }, { b: '12 L/dk', s: 'Azami debi' }, { b: '6–10 m', s: 'Püskürtme genişliği' }, { b: '35 Ah', s: '18S akıllı batarya' }],
+            features: '360° radar · Sanal RTK · AgroPilot', highlight: 'Granül uygulama: 80 L hazne, azami 50 kg yük.', note: 'Kaynak: Mostaş MT-50 teknik föyü, Aralık 2026. Paket kapsamı teklif bazında belirlenir.' }),
+          slide('pproduct', { v: 'gallery', kicker: 'Mostaş / endüstriyel portföy', title: 'UçanGöz', image: I.ucangoz || '',
+            gallery: [{ image: I.ug_a || '', cap: '' }, { image: I.ug_b || '', cap: '' }, { image: I.ug_c || '', cap: '' }], tagline: '',
+            specs: [{ b: '10 kg', s: 'Azami faydalı yük' }, { b: '55 dk', s: 'Yüksüz uçuş' }, { b: '25 dk', s: '6 kg yükle uçuş' }, { b: '35 km', s: 'Azami haberleşme*' }],
+            desc: '360° yatay LiDAR, çift antenli RTK; opsiyonel termal kamera, aydınlatma ve hoparlör.', note: '*Engelsiz ve parazitsiz ortamda. Kaynak: Mostaş UçanGöz teknik föyü, Aralık 2026.' }),
+          slide('pchart', { kicker: 'Yatırım ekonomisi', title: 'Saha performansını birlikte ölçelim.', sub: 'MT-50 için örnek: 50 L tankla teorik uygulama alanı',
+            rows: [{ label: '1 L/da', value: '50', text: '50 da' }, { label: '1,5 L/da', value: '33', text: '33 da' }, { label: '2,2 L/da', value: '23', text: '23 da' }, { label: '3 L/da', value: '17', text: '17 da' }],
+            note: 'Gerçek kapasite; batarya, dönüşler, ikmal, parsel şekli ve ürün etiketine bağlıdır. Kaynak: MT-50 teknik föyü, s. 3.' }),
+          slide('pcards', { cs: 'serit', cols: '2', kicker: 'Tedarik ve ekipman', title: 'Sahaya hazır çözüm paketi', lead: 'Cihazın yanında operasyonun gerektirdiği ekipmanları da planlıyoruz.',
+            cards: [c('Dron ve görev ekipmanı', 'İlaçlama sistemi, sensör veya uygun faydalı yük.', { icon: 'prop' }), c('Enerji ve şarj', 'Batarya, hızlı şarj ve uygun güç kaynağı.', { icon: 'plug' }),
+              c('Operatör hazırlığı', 'Saha demosu ve pratik kullanım eğitimi.', { icon: 'grad' }), c('Yedek parça ve servis', 'Bakım, garanti ve teknik destek kapsamı.', { icon: 'wrench' })],
+            note: 'Paket, stok ve teslimat koşulları seçilen modele ve müşteri teklifine göre belirlenir.' }),
+          slide('pcards', { cs: 'koyu', cols: '3', kicker: 'Satış sonrası', title: 'Satıştan sonra da sahadayız.', lead: 'Örnek zirai teklifimizde yer alan destek koşulları:',
+            cards: [c('', 'Ücretsiz kullanım eğitimi.', { icon: 'grad', stat: '6 saat', sub: 'Pratik eğitim' }), c('', 'Arıza halinde teknik servis imkânı.', { icon: 'wrench', stat: '24 saat', sub: 'Teknik servis' }),
+              c('', 'İlk iki yıl sezon başı veya sonu rutin bakım.', { icon: 'shield', stat: '1 yıl', sub: 'Cihaz garantisi' })],
+            note: 'Örnek teklif: 16.12.2026. Geçerli hizmet, garanti ve bakım koşulları müşteri teklifinde yazılı olarak belirlenir.' }),
+          slide('pcontact', { kicker: 'İletişim', title: 'Sahanız için\ndoğru çözümü\nbirlikte seçelim.', lead: 'Görevinizi, bulunduğunuz ili ve iş hacminizi paylaşın. Demo ve teklif planını oluşturalım.',
+            name: 'Uğur Akkaş | İş Geliştirme Direktörü', lines: '+90 532 179 33 09\nugur.akkas@ankadx.com\nankadxdrone.com', image: I.contact || '' })
+        ]
+      };
+    },
+    // Premium şablonun boş başlangıcı: PDF ile aynı akış, yer tutucu metinler
+    premiumStarter(theme = 'premium') {
+      const c = (h, p, x = {}) => ({ icon: 'star', stat: '', sub: '', h, p, ...x });
+      return {
+        title: 'Yeni sunum', theme, footer: 'ŞİRKET / BİRİM', site: 'ornek.com',
+        slides: [
+          slide('pcover', {}),
+          slide('pintro', {}),
+          slide('pmedia', { v: 'grid', title: 'Birinci çözüm alanı' }),
+          slide('pmedia', { v: 'stack', title: 'İkinci çözüm alanı', items: [c('Birinci alan', 'Kısa açıklama; bir iki satır.', { icon: 'bolt' }), c('İkinci alan', 'Kısa açıklama; bir iki satır.', { icon: 'crane' }), c('Üçüncü alan', 'Kısa açıklama; bir iki satır.', { icon: 'box' })] }),
+          slide('pproduct', { v: 'single', specs: [{ b: '30 L', s: 'Birinci özellik' }, { b: '6–9 m', s: 'İkinci özellik' }, { b: '45 dk', s: 'Üçüncü özellik' }] }),
+          slide('pproduct', { v: 'double', title: 'İkinci ürün', gallery: [{ image: '', cap: '' }], features: 'Öne çıkan · özellikler · satırı', highlight: 'Vurgulamak istediğiniz tek cümle.' }),
+          slide('pproduct', { v: 'gallery', title: 'Üçüncü ürün', tagline: '', gallery: [{ image: '', cap: '' }, { image: '', cap: '' }, { image: '', cap: '' }], desc: 'Ürünün donanımını ve seçeneklerini anlatan kısa açıklama.' }),
+          slide('pchart', {}),
+          slide('pcards', { cs: 'serit', cols: '2', note: 'Koşullar teklife göre belirlenir.' }),
+          slide('pcards', { cs: 'koyu', cols: '3', kicker: 'Destek', title: 'Rakamlarla destek', lead: 'Öne çıkan üç değer:',
+            cards: [c('', 'Kısa açıklama.', { icon: 'grad', stat: '6 saat', sub: 'Birinci değer' }), c('', 'Kısa açıklama.', { icon: 'wrench', stat: '24 saat', sub: 'İkinci değer' }), c('', 'Kısa açıklama.', { icon: 'shield', stat: '1 yıl', sub: 'Üçüncü değer' })] }),
+          slide('pcontact', {})
+        ]
+      };
+    },
     starter(theme) {
+      const t = (window.SASONSA_THEMES || []).find(x => x.id === theme);
+      if (t && t.starter === 'premium') return S.samples.premiumStarter(theme);
       return {
         title: 'Yeni sunum', theme, footer: 'ŞİRKET ADI / SUNUM',
         slides: [

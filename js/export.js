@@ -8,7 +8,7 @@
 
   S.renderSlides = (deck, staticMode) => deck.slides.map((s, i) => {
     const L = S.LAYOUTS[s.layout];
-    return L.render(s.data, { i, total: deck.slides.length, footer: s.layout === 'cover' ? null : (deck.footer || null) });
+    return L.render(s.data, S.ctx(deck, s, i));
   }).join('\n');
 
   const PLAYER_CSS = `html,body{height:100%;margin:0}body{background:#04090f;overflow:hidden}
@@ -143,6 +143,105 @@
     return p;
   }
 
+  /* ---- Premium ailesi: slaytı tarayıcıda gerçek ölçüsünde çizip yerleşimi ölçer, aynı konumlarda
+     düzenlenebilir PPTX nesneleri (kutu, çizgi, görsel, metin) üretir. Böylece her tasarım ve kart stili
+     ekrandakiyle aynı çıkar. Satır kırılımları tarayıcıdan alınır, yazı tipi farkı satırları kaydırmaz. */
+  const hex = c => {
+    const m = String(c || '').match(/rgba?\(([^)]+)\)/); if (!m) return null;
+    const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number), a = p.length > 3 ? p[3] : 1;
+    if (!(a > 0)) return null;
+    return { c: p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), t: Math.round((1 - a) * 100) };
+  };
+  const firstFont = f => String(f || '').split(',')[0].replace(/["']/g, '').trim() || 'Arial';
+  function measurePremium(html, vars) {
+    const first = window.SASONSA_SLIDES_CSS.slice(0, 80);
+    if (![...document.querySelectorAll('style')].some(st => st.textContent.startsWith(first))) {
+      const st = document.createElement('style'); st.textContent = window.SASONSA_SLIDES_CSS; document.head.appendChild(st);
+    }
+    const host = document.createElement('div');
+    host.className = 'deck static';
+    host.setAttribute('style', vars + ';position:fixed;left:-30000px;top:0;width:1920px;height:1080px;overflow:hidden;pointer-events:none');
+    host.innerHTML = html; document.body.appendChild(host);
+    try {
+      const slide = host.querySelector('.slide'), R0 = slide.getBoundingClientRect(), ops = [];
+      const box = r => ({ x: r.left - R0.left, y: r.top - R0.top, w: r.width, h: r.height });
+      const range = document.createRange();
+      const textOp = (el, cs, b) => {
+        const n = k => parseFloat(cs[k]) || 0;
+        const fs = n('fontSize'), lh = cs.lineHeight === 'normal' ? fs * 1.2 : n('lineHeight');
+        const lines = [[]]; let lastTop = null, space = false, nd;
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        while ((nd = tw.nextNode())) {
+          if (nd.nodeType === 1) { if (nd.tagName === 'BR') { lines.push([]); lastTop = null; space = false; } continue; }
+          const pcs = getComputedStyle(nd.parentElement);
+          const st = { color: (hex(pcs.color) || {}).c, bold: +pcs.fontWeight >= 600, size: parseFloat(pcs.fontSize) || fs, up: pcs.textTransform === 'uppercase' };
+          const re = /\S+/g; let m, prevEnd = 0;
+          while ((m = re.exec(nd.data))) {
+            if (m.index > prevEnd) space = true;
+            prevEnd = m.index + m[0].length;
+            range.setStart(nd, m.index); range.setEnd(nd, prevEnd);
+            const rc = range.getClientRects(); if (!rc.length) continue;
+            const top = rc[0].top;
+            if (lastTop !== null && top > lastTop + lh * .5) { lines.push([]); space = false; }
+            const line = lines[lines.length - 1];
+            let word = st.up ? m[0].toLocaleUpperCase('tr-TR') : m[0];
+            if (space && line.length) word = ' ' + word;
+            const last = line[line.length - 1];
+            if (last && last.st.color === st.color && last.st.bold === st.bold && last.st.size === st.size) last.text += word; else line.push({ text: word, st });
+            lastTop = top; space = false;
+          }
+          if (prevEnd < nd.data.length) space = true;
+        }
+        const pl = n('paddingLeft') + n('borderLeftWidth'), pr = n('paddingRight') + n('borderRightWidth'), ptp = n('paddingTop') + n('borderTopWidth'), pb = n('paddingBottom') + n('borderBottomWidth');
+        let x = b.x + pl, y = b.y + ptp, w = b.w - pl - pr, h = b.h - ptp - pb;
+        if (/flex|grid/.test(cs.display)) { // ortalanmış içerik: metnin gerçek kutusunu kullan
+          range.selectNodeContents(el); const tr = box(range.getBoundingClientRect());
+          if (tr.w) { x = tr.x; y = tr.y; w = tr.w; h = tr.h; }
+        }
+        return { x, y, w, h, lines, fs, lh, font: firstFont(cs.fontFamily), align: cs.textAlign === 'center' ? 'center' : (cs.textAlign === 'right' || cs.textAlign === 'end') ? 'right' : 'left', ls: n('letterSpacing') };
+      };
+      const walk = (el, z) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+        if (cs.position !== 'static' && cs.zIndex !== 'auto') z = +cs.zIndex;
+        const b = box(el.getBoundingClientRect()), tag = el.tagName.toUpperCase();
+        if (tag === 'IMG') { ops.push({ z, k: 'img', ...b, src: el.currentSrc || el.src }); return; }
+        if (tag === 'SVG') {
+          const col = (hex(cs.color) || { c: '000000' }).c;
+          const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (el.getAttribute('viewBox') || '0 0 24 24') + '" width="96" height="96" fill="none" stroke="#' + col + '" stroke-width="' + (parseFloat(cs.strokeWidth) || 1.7) + '" stroke-linecap="round" stroke-linejoin="round">' + el.innerHTML + '</svg>';
+          ops.push({ z, k: 'svg', ...b, svg }); return;
+        }
+        if (b.w > 0 && b.h > 0) {
+          if (tag === 'FIGCAPTION') ops.push({ z, k: 'fade', ...b, dir: 'up', color: '000000', from: 35, to: 100 });
+          const bg = hex(cs.backgroundColor), rad = parseFloat(cs.borderTopLeftRadius) || 0;
+          if (bg && tag !== 'FIGCAPTION') ops.push({ z, k: 'rect', ...b, fill: bg.c, ft: bg.t, round: rad });
+          const sides = ['Top', 'Right', 'Bottom', 'Left'].map(sd => ({ sd, w: parseFloat(cs['border' + sd + 'Width']) || 0, c: hex(cs['border' + sd + 'Color']), st: cs['border' + sd + 'Style'] })).filter(x => x.w && x.c && x.st !== 'none');
+          if (sides.length === 4 && sides.every(x => x.w === sides[0].w && x.c.c === sides[0].c.c)) {
+            const w = sides[0].w; ops.push({ z, k: 'rect', x: b.x + w / 2, y: b.y + w / 2, w: b.w - w, h: b.h - w, line: sides[0].c.c, lt: sides[0].c.t, lw: PT(w), round: rad });
+          } else sides.forEach(x => ops.push({ z, k: 'rect', fill: x.c.c, ft: x.c.t,
+            x: x.sd === 'Right' ? b.x + b.w - x.w : b.x, y: x.sd === 'Bottom' ? b.y + b.h - x.w : b.y,
+            w: x.sd === 'Top' || x.sd === 'Bottom' ? b.w : x.w, h: x.sd === 'Top' || x.sd === 'Bottom' ? x.w : b.h }));
+          const pb = getComputedStyle(el, '::before');
+          if (pb.content && pb.content !== 'none' && pb.display !== 'none' && pb.position === 'absolute') {
+            const c = hex(pb.backgroundColor);
+            if (c) ops.push({ z, k: 'rect', fill: c.c, ft: c.t, x: b.x + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(pb.left) || 0) + (parseFloat(pb.marginLeft) || 0),
+              y: b.y + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(pb.top) || 0) + (parseFloat(pb.marginTop) || 0), w: parseFloat(pb.width) || 0, h: parseFloat(pb.height) || 0 });
+          }
+        }
+        const inlineOnly = [...el.children].every(c => c.tagName === 'BR' || getComputedStyle(c).display === 'inline');
+        if (inlineOnly) { if (el.textContent.trim()) ops.push({ z, k: 'text', ...textOp(el, cs, b) }); }
+        else for (const c of el.children) walk(c, z);
+        // Tam ekran kapakta görselin üstündeki zemin rengi geçişi
+        if (el.classList.contains('p-cv-img') && el.closest('.v-full')) ops.push({ z, k: 'fade', ...b, dir: 'right', color: (hex(getComputedStyle(slide).backgroundColor) || { c: 'FFFFFF' }).c, from: 4, to: 95 });
+      };
+      const scs = getComputedStyle(slide);
+      for (const c of slide.children) walk(c, 0);
+      ops.forEach((o, i) => { o.i = i; });
+      ops.sort((a, b) => a.z - b.z || a.i - b.i);
+      return { bg: (hex(scs.backgroundColor) || { c: 'FFFFFF' }).c, ops };
+    } finally { host.remove(); }
+  }
+
   S.exportPPTX = async (deck, onProgress, o = {}) => {
     if (!window.PptxGenJS) throw new Error('PptxGenJS yüklenemedi.');
     const t = window.SASONSA_THEME(deck.theme), C = t.ppt, wf = WIDTH_FACTOR[t.id] || .5;
@@ -189,7 +288,8 @@
         if (!src) { rect(x, y, w, h, { fill: C.bg2 }); txt('Görsel', x, y, w, h, { align: 'center', valign: 'middle', color: C.muted, head: true, size: 28 }); return; }
         const info = await imgInfo(src); if (!info) return;
         const data = info.data.replace(/^data:/, '');
-        sl.addImage({ data, x: X(x), y: X(y), w: X(w), h: X(h), sizing: { type: 'cover', w: X(w), h: X(h) }, transparency: o.transparency || 0 });
+        // pptxgenjs kırpma oranını w/h'den alır: görselin gerçek en-boy oranı verilmeli
+        sl.addImage({ data, x: X(x), y: X(y), w: X(w), h: X(info.w && info.h ? w * info.h / info.w : h), sizing: { type: 'cover', w: X(w), h: X(h) }, transparency: o.transparency || 0 });
       };
       // Renk geçişini şeritlerle taklit et (görsel üzerinde zemin rengine kaybolma)
       // Görsel üzerinde zemin rengine kaybolma: tuvalde çizilen yumuşak geçiş PNG'si
@@ -252,6 +352,29 @@
       };
 
       const L = s.layout;
+      if (S.LAYOUTS[L] && S.LAYOUTS[L].family === 'premium') {
+        if (si === 0 && document.fonts && document.fonts.ready) await document.fonts.ready;
+        const m = measurePremium(S.LAYOUTS[L].render(d, S.ctx(deck, s, si)), Object.entries(t.vars).map(([k, v]) => k + ':' + v).join(';'));
+        sl.background = { color: m.bg };
+        for (const op of m.ops) {
+          if (op.k === 'rect') rect(op.x, op.y, op.w, op.h, op);
+          else if (op.k === 'img') await image(op.src, op.x, op.y, op.w, op.h);
+          else if (op.k === 'fade') fade(op.x, op.y, op.w, op.h, op.dir, op.color, op.from, op.to);
+          else if (op.k === 'svg') { const png = await svgToPng(op.svg, 96, 96); if (png) sl.addImage({ data: png.replace(/^data:/, ''), x: X(op.x), y: X(op.y), w: X(op.w), h: X(op.h) }); }
+          else if (op.k === 'text') {
+            const out = [];
+            op.lines.forEach((ln, li) => {
+              if (!ln.length) ln = [{ text: '', st: {} }];
+              ln.forEach((sg, j) => out.push({ text: sg.text, options: { color: sg.st.color || C.ink, bold: !!sg.st.bold, fontSize: PT(sg.st.size || op.fs), breakLine: j === ln.length - 1 && li < op.lines.length - 1 } }));
+            });
+            // Yazı tipi ölçü farkına pay: kutuyu hizaya göre genişlet, satırlar tarayıcıdaki gibi sabit
+            const slack = op.w * .08 + 24, x = op.align === 'center' ? op.x - slack / 2 : op.align === 'right' ? op.x - slack : op.x;
+            sl.addText(out, { x: X(x), y: X(op.y), w: X(op.w + slack), h: X(Math.max(op.h, op.lh * op.lines.length)), margin: 0, valign: 'top', align: op.align,
+              fontFace: op.font, lineSpacing: PT(op.lh), charSpacing: op.ls ? PT(op.ls) : 0, wrap: false, paraSpaceAfter: 0, paraSpaceBefore: 0 });
+          }
+        }
+        continue;
+      }
       if (L === 'cover') {
         if (d.image) { await image(d.image, 620, 0, 1300, 1080); fade(620, 0, 700, 1080, 'right', C.bg, 0, 100); fade(620, 760, 1300, 320, 'up', C.bg, 20, 100); }
         if (d.reticle) {

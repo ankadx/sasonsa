@@ -88,7 +88,7 @@
     });
     return d;
   }
-  const resolvedDeck = deck => ({ title: deck.title, theme: deck.theme, footer: deck.footer, slides: deck.slides.map(s => ({ ...s, data: resolveData(deck, s.data, true) })) });
+  const resolvedDeck = deck => ({ title: deck.title, theme: deck.theme, footer: deck.footer, site: deck.site, slides: deck.slides.map(s => ({ ...s, data: resolveData(deck, s.data, true) })) });
 
   function readImage(file, allowSvg) {
     return new Promise((res, rej) => {
@@ -137,7 +137,7 @@
   const ro = new ResizeObserver(es => es.forEach(e => { const m = e.target.querySelector(':scope > .mini'); if (m) m.style.transform = 'scale(' + (e.contentRect.width / 1920) + ')'; }));
   function mini(container, deck, slide, i, theme) {
     const t = THEME(theme || deck.theme);
-    const html = S.LAYOUTS[slide.layout].render(resolveData(deck, slide.data), { i, total: deck.slides.length, footer: slide.layout === 'cover' ? null : (deck.footer || null) });
+    const html = S.LAYOUTS[slide.layout].render(resolveData(deck, slide.data), S.ctx(deck, slide, i));
     container.innerHTML = '<div class="mini deck static" style="' + themeVars(t) + '">' + html + '</div>';
     const w = container.clientWidth; if (w) container.firstChild.style.transform = 'scale(' + (w / 1920) + ')';
     ro.observe(container);
@@ -153,7 +153,8 @@
       const starter = S.samples.starter(t.id);
       const el = h('<button class="tpl"><div class="pv"></div><div class="meta"><div><h3>' + esc(t.name) + '</h3><p>' + esc(t.desc) + '</p></div><span class="go">Başla →</span></div></button>');
       tg.appendChild(el);
-      mini($('.pv', el), starter, starter.slides[2], 2);
+      const pi = t.starter === 'premium' ? 0 : 2;
+      mini($('.pv', el), starter, starter.slides[pi], pi);
       el.onclick = () => createProject(S.samples.starter(t.id));
     });
     // Hazır sunumlar
@@ -162,6 +163,10 @@
     const se = h('<button class="tpl"><div class="pv"></div><div class="meta"><div><span class="badge-s">Anka Lacivert · 14 slayt</span><h3>' + esc(ank.title) + '</h3><p>Kurumsal tanıtım, sektörel çözümler, ürünler, paket, destek ve iletişim.</p></div><span class="go">Aç →</span></div></button>');
     sg.appendChild(se); mini($('.pv', se), ank, ank.slides[0], 0);
     se.onclick = () => createProject(S.samples.ankadx());
+    const ap = S.samples.ankadxPremium();
+    const sp = h('<button class="tpl"><div class="pv"></div><div class="meta"><div><span class="badge-s">Premium Kurumsal · ' + ap.slides.length + ' slayt</span><h3>' + esc(ap.title) + '</h3><p>Her slaytta tasarım seçenekleri ve kart stilleriyle Premium şablon örneği.</p></div><span class="go">Aç →</span></div></button>');
+    sg.appendChild(sp); mini($('.pv', sp), ap, ap.slides[0], 0);
+    sp.onclick = () => createProject(S.samples.ankadxPremium());
     // Projeler
     const list = (await DB.all()).sort((a, b) => b.updated - a.updated);
     const pg = $('#projGrid'); pg.innerHTML = '';
@@ -201,7 +206,7 @@
   /* ================= DÜZENLEYİCİ ================= */
   let P = null, cur = 0, hist = [], hix = -1, saveT, openItems = new Set();
   const deck = () => P.deck, slide = () => P.deck.slides[cur];
-  const snap = () => JSON.stringify({ title: P.deck.title, theme: P.deck.theme, footer: P.deck.footer, slides: P.deck.slides });
+  const snap = () => JSON.stringify({ title: P.deck.title, theme: P.deck.theme, footer: P.deck.footer, site: P.deck.site, slides: P.deck.slides });
 
   async function openProject(id, given) {
     const p = given || await DB.get(id);
@@ -302,7 +307,7 @@
   function renderCanvas() {
     if (!P) return;
     const t = THEME(P.deck.theme), s = slide();
-    const html = S.LAYOUTS[s.layout].render(resolveData(P.deck, s.data), { i: cur, total: P.deck.slides.length, footer: s.layout === 'cover' ? null : (P.deck.footer || null) });
+    const html = S.LAYOUTS[s.layout].render(resolveData(P.deck, s.data), S.ctx(P.deck, s, cur));
     frame.innerHTML = '<div class="deck static" style="' + themeVars(t) + ';position:relative;width:1920px;height:1080px">' + html + '</div>';
     $$('[data-k]', frame).forEach(el => { el.contentEditable = 'true'; el.spellcheck = true; });
     fitCanvas();
@@ -468,6 +473,18 @@
           $('.seg', el).appendChild(b);
         });
         root.appendChild(el);
+      } else if (f.type === 'design') {
+        // Görsel seçici: her seçenek, bu slaydın o seçenekle hâlini küçük önizleme olarak gösterir
+        const el = h('<div class="f"><label>' + esc(f.label) + '</label><div class="design-pick"></div></div>'), g = $('.design-pick', el);
+        const cur0 = val == null || val === '' ? f.options[0][0] : String(val);
+        f.options.forEach(([v, lab]) => {
+          const b = h('<button title="' + esc(lab) + '"><div class="pv"></div><span>' + esc(lab) + '</span></button>'); b.classList.toggle('on', cur0 === v);
+          b.onclick = () => { setPath(slide().data, path, v); $$('button', g).forEach(x => x.classList.toggle('on', x === b)); commit(); renderCanvas(); updateThumb(cur, 0); };
+          g.appendChild(b);
+          const s0 = slide(), preview = { ...s0, data: Object.assign(clone(s0.data), { [f.k]: v }) };
+          requestAnimationFrame(() => mini($('.pv', b), P.deck, preview, cur));
+        });
+        root.appendChild(el);
       } else if (f.type === 'image') {
         const el = h('<div class="f"><label>' + esc(f.label) + '</label><div class="imgf"><div class="th-img"></div><div class="acts"><button class="btn sm">' + (val ? 'Değiştir' : 'Görsel seç') + '</button>' + (val ? '<button class="btn sm ghost danger">Kaldır</button>' : '') + '</div></div>' + (f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '') + '</div>');
         const th = $('.th-img', el), r = val ? resolveData(P.deck, { v: val }).v : '';
@@ -530,9 +547,11 @@
     const p = $('#panelDeck'); p.innerHTML = '';
     const f1 = h('<div class="f"><label>Sunum adı</label><input type="text"></div>'), i1 = $('input', f1); i1.value = P.deck.title;
     i1.oninput = () => { P.deck.title = i1.value; $('#deckTitle').value = i1.value; document.title = i1.value + ' · Sasonsa'; save(); }; i1.onchange = commit;
-    const f2 = h('<div class="f"><label>Alt bilgi</label><input type="text"><div class="hint">Kapak dışındaki slaytların altında görünür. “ / ” vurgu rengiyle gösterilir. Boş bırakılırsa gizlenir.</div></div>'), i2 = $('input', f2); i2.value = P.deck.footer || '';
+    const f2 = h('<div class="f"><label>Alt bilgi</label><input type="text"><div class="hint">Kapak dışındaki slaytların altında görünür; Premium slaytlarda sol üstte marka olarak yer alır. “ / ” vurgu rengiyle gösterilir. Boş bırakılırsa gizlenir.</div></div>'), i2 = $('input', f2); i2.value = P.deck.footer || '';
     i2.oninput = () => { P.deck.footer = i2.value; live(); P.deck.slides.forEach((_, i) => updateThumb(i, 400)); }; i2.onchange = commit;
-    p.append(f1, f2);
+    const f3 = h('<div class="f"><label>Web adresi</label><input type="text" placeholder="ornek.com"><div class="hint">Premium slaytların sol altında görünür.</div></div>'), i3 = $('input', f3); i3.value = P.deck.site || '';
+    i3.oninput = () => { P.deck.site = i3.value; live(); P.deck.slides.forEach((_, i) => updateThumb(i, 400)); }; i3.onchange = commit;
+    p.append(f1, f2, f3);
     p.appendChild(h('<div class="p-sec">Şablon</div>'));
     const g = h('<div class="deck-themes"></div>'); p.appendChild(g);
     THEMES.forEach(t => {
@@ -558,14 +577,17 @@
     layoutMode = mode;
     $('#layoutModalTitle').textContent = mode === 'add' ? 'Slayt ekle' : 'Yerleşimi değiştir';
     const g = $('#layoutGrid'); g.innerHTML = '';
-    Object.entries(S.LAYOUTS).forEach(([key, L]) => {
+    const entries = Object.entries(S.LAYOUTS), prem = entries.filter(([, L]) => L.family === 'premium'), classic = entries.filter(([, L]) => L.family !== 'premium');
+    const premFirst = P.deck.theme === 'premium' || S.LAYOUTS[slide().layout].family === 'premium';
+    const groups = premFirst ? [['Premium yerleşimler · her biri için tasarım seçenekleri', prem], ['Klasik yerleşimler', classic]] : [['Klasik yerleşimler', classic], ['Premium yerleşimler · her biri için tasarım seçenekleri', prem]];
+    groups.forEach(([gname, list]) => { g.appendChild(h('<div class="lay-group">' + esc(gname) + '</div>')); list.forEach(([key, L]) => {
       const b = h('<button><div class="pv"></div><b>' + esc(L.name) + '</b><small>' + esc(L.desc) + '</small></button>');
       if (mode === 'change') b.classList.toggle('on', key === slide().layout);
       g.appendChild(b);
-      const demo = { title: P.deck.title, theme: P.deck.theme, footer: P.deck.footer, assets: {}, slides: [{ id: 'x', layout: key, data: clone(L.defaults) }] };
+      const demo = { title: P.deck.title, theme: P.deck.theme, footer: P.deck.footer, site: P.deck.site, assets: {}, slides: [{ id: 'x', layout: key, data: clone(L.defaults) }] };
       b.onclick = () => { $('#layoutModal').hidden = true; mode === 'add' ? addSlide(key) : changeLayout(key); };
       requestAnimationFrame(() => mini($('.pv', b), demo, demo.slides[0], 0));
-    });
+    }); });
     $('#layoutModal').hidden = false;
   }
   $$('#layoutModal [data-close]').forEach(b => b.onclick = () => $('#layoutModal').hidden = true);
@@ -575,7 +597,7 @@
     const s = slide(); if (s.layout === key) return;
     const nd = clone(S.LAYOUTS[key].defaults);
     // Ortak alanları taşı (başlık, üst satır, kartlar, görsel…)
-    Object.keys(nd).forEach(k => { const v = s.data[k]; if (v !== undefined && v !== '' && Array.isArray(v) === Array.isArray(nd[k]) && typeof v === typeof nd[k]) nd[k] = clone(v); });
+    Object.keys(nd).forEach(k => { const v = s.data[k]; if (k === 'v' || k === 'dark') return; if (v !== undefined && v !== '' && Array.isArray(v) === Array.isArray(nd[k]) && typeof v === typeof nd[k]) nd[k] = clone(v); });
     if (!s.data.title && s.data.h1 && 'title' in nd) nd.title = s.data.h1 + (s.data.h1b ? ' *' + s.data.h1b + '*' : '');
     if (s.data.title && 'h1' in nd && !('title' in nd)) { nd.h1 = S.plain(s.data.title); nd.h1b = ''; }
     // Kart listelerinde eksik alanları tamamla

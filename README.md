@@ -3,17 +3,20 @@
 Kurulum gerekmez: `index.html` dosyasını Chrome veya Edge ile açın.
 
 ## Akış
-1. **Ana sayfa**: bir şablon seçin (Anka Lacivert, Kâğıt, Orman, Grafit) ya da hazır **AnkaDX Drone · Kurumsal Tanıtım ve Çözümler** sunumunu açın.
+1. **Ana sayfa**: bir şablon seçin (Anka Lacivert, Kâğıt, Orman, Grafit, **Premium Kurumsal**) ya da hazır sunumlardan birini açın: **AnkaDX Drone · Kurumsal Tanıtım ve Çözümler** veya **AnkaDX Drone · Kurumsal Premium**. Premium Kurumsal şablonuyla boş sunum açarsanız aynı tasarımın boş slaytlarıyla başlarsınız.
 2. **Düzenleyici**
    - Slayttaki metne tıklayıp doğrudan yazın. Vurgu için metni seçip `Ctrl+E`, alt satır için `Shift+Enter`.
    - Görsele tıklayın ya da dosyayı üstüne sürükleyin. İkona tıklayınca ikon seçici açılır.
    - Sağ panelde slaydın tüm alanları bulunur: kart ekleme, silme, sıralama, sütun sayısı, yerleşim değiştirme.
    - Soldan slayt ekleyin, çoğaltın, silin, sürükleyerek sıralayın.
    - Şablonu üst çubuktan istediğiniz an değiştirin.
+   - **Tasarım**: sağ paneldeki tasarım seçiciyle her slaydın düzenini ayrı ayrı değiştirin. Örneğin kapakta görseli sağda, solda, tam ekran ya da hiç görsel olmadan kullanabilirsiniz.
+   - **Kart stili**: kart içeren slaytlarda 6 stil vardır: Sade, Şerit, Koyu, Çerçeve, İkonlu, Çizgi. Sütun sayısını 2, 3 veya 4 seçebilirsiniz.
+   - **Koyu zemin**: premium slaytları tek tek lacivert zemine çevirebilirsiniz. Alt bilgideki web adresi de sağ panelden değiştirilir.
 3. **Sun**: tam ekran sunum açılır (`←/→`, `F` tam ekran, `G` ızgara).
 4. **Dışa aktar**
    - **PDF**: yazdırma penceresinde “PDF olarak kaydet”i seçin. Kenar boşluğu: Yok, arka plan grafikleri: Açık.
-   - **PowerPoint (.pptx)**: düzenlenebilir metin ve şekillerle, 16:9.
+   - **PowerPoint (.pptx)**: düzenlenebilir metin ve şekillerle, 16:9. Premium slaytlar ekrandaki görünümden ölçülerek aktarılır, bu yüzden konumlar ve renkler ekranla aynıdır. PowerPoint'te birebir görünüm için Lato yazı tipini (fonts.google.com/specimen/Lato) bilgisayara kurun. Kurulu değilse PowerPoint benzer bir yazı tipi kullanır.
    - **HTML**: tek dosyalık, çevrimdışı oynatılabilir sunum.
    - **Proje dosyası (.sasonsa.json)**: başka bir bilgisayarda “Proje dosyası aç” ile açılır.
 
@@ -34,6 +37,8 @@ Projeler tarayıcıda (IndexedDB) otomatik kaydedilir. Tarayıcı verisi silinir
 | --- | --- |
 | `js/themes.js` | Şablonlar (renk, yazı tipi, PPTX renkleri). Yeni şablon eklemek için listeye bir nesne ekleyin. |
 | `js/layouts.js` | Slayt yerleşimleri ve alan tanımları |
+| `js/layouts-premium.js` | Premium Kurumsal yerleşimleri: kapak, giriş, görsel, ürün, grafik, kartlar, bölüm, iletişim. Tasarım seçenekleri ve kart stilleri de burada. |
+| `js/premium-assets.js` | Premium sunumun görselleri |
 | `js/slides-css.js` | Slayt stilleri |
 | `js/samples.js` | AnkaDX sunumu ve boş başlangıç içeriği |
 | `js/ankadx-assets.js` | AnkaDX sunumunun görselleri ve logosu |
